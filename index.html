@@ -64,10 +64,21 @@
   if ('serviceWorker' in navigator && !isCapacitorNative) {
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('/sw.js').then(registration => {
-        console.log('SW registered: ', registration);
+        registration.update().catch(() => {});
       }).catch(registrationError => {
         console.log('SW registration failed: ', registrationError);
       });
+    });
+
+    let refreshing = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (refreshing) return;
+      try {
+        if (sessionStorage.getItem('sw_reloaded_v3')) return;
+        sessionStorage.setItem('sw_reloaded_v3', '1');
+      } catch {}
+      refreshing = true;
+      window.location.reload();
     });
   }
 </script>
