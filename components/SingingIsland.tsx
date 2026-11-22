@@ -1,7 +1,7 @@
 
 import React, { useState, useRef, useEffect } from 'react';
-import { GoogleGenAI, Type, Modality } from "@google/genai";
 import { useYouTubePlayer } from '../hooks/useYouTubePlayer';
+import { analyzeSingingAudio } from '../services/geminiService';
 
 interface TimedLine {
   start: number;
@@ -273,39 +273,7 @@ const SingingIsland: React.FC<SingingIslandProps> = ({ onBack, addPoints, onSwit
     setIsAnalyzing(true);
 
     try {
-      const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
-      const reader = new FileReader();
-      const base64Promise = new Promise<string>((resolve) => {
-        reader.onloadend = () => resolve((reader.result as string).split(',')[1]);
-        reader.readAsDataURL(audioBlob);
-      });
-      const base64Audio = await base64Promise;
-
-      const response = await ai.models.generateContent({
-        model: 'gemini-3-flash-preview',
-        contents: [
-          { inlineData: { mimeType: audioBlob.type || 'audio/webm', data: base64Audio } },
-          {
-            text: `You are Toby the Bear. Listen to the child singing: "${selectedSong.lyrics}". 
-            Give fun feedback. JSON: { "rating": 1-5, "feedback": "string", "idnFeedback": "string", "tips": ["word1"] }`
-          }
-        ],
-        config: {
-          responseMimeType: 'application/json',
-          responseSchema: {
-            type: Type.OBJECT,
-            properties: {
-              rating: { type: Type.NUMBER },
-              feedback: { type: Type.STRING },
-              idnFeedback: { type: Type.STRING },
-              tips: { type: Type.ARRAY, items: { type: Type.STRING } }
-            },
-            required: ['rating', 'feedback', 'idnFeedback', 'tips']
-          }
-        }
-      });
-
-      const result = JSON.parse(response.text || "{}");
+      const result = await analyzeSingingAudio(audioBlob, selectedSong.lyrics);
       setFeedback(result);
       addPoints(result.rating * 10, `Singing Star! ${'⭐'.repeat(result.rating)}`);
     } catch (err: any) {

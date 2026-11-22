@@ -1,6 +1,6 @@
 
-import React, { useState, useEffect } from 'react';
-import { createVeoInstance } from '../services/geminiService';
+import React, { useState } from 'react';
+import { startCinemaVideo, getCinemaVideoStatus } from '../services/geminiService';
 import { JournalEntry } from '../types';
 
 interface CinemaIslandProps {
@@ -58,33 +58,13 @@ const LOADING_MESSAGES = [
 ];
 
 const CinemaIsland: React.FC<CinemaIslandProps> = ({ onBack, addPoints, onSave }) => {
-  const [step, setStep] = useState(0); // 0: Key Check, 1: Characters, 2: Stage, 3: Script
+  const [step, setStep] = useState(1); // 1: Characters, 2: Stage, 3: Script
   const [selectedChars, setSelectedChars] = useState<string[]>([]);
   const [selectedStage, setSelectedStage] = useState('forest');
   const [script, setScript] = useState("");
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [loadingMsg, setLoadingMsg] = useState(LOADING_MESSAGES[0]);
-  const [hasKey, setHasKey] = useState(false);
-
-  useEffect(() => {
-    checkApiKey();
-  }, []);
-
-  const checkApiKey = async () => {
-    // @ts-ignore
-    const keySelected = await window.aistudio.hasSelectedApiKey();
-    setHasKey(keySelected);
-    if (keySelected) setStep(1);
-  };
-
-  const handleSelectKey = async () => {
-    // @ts-ignore
-    await window.aistudio.openSelectKey();
-    // Assume success as per instructions to avoid race conditions
-    setHasKey(true);
-    setStep(1);
-  };
 
   const handleGenerate = async () => {
     if (!script.trim() || selectedChars.length === 0) return;
@@ -99,39 +79,28 @@ const CinemaIsland: React.FC<CinemaIslandProps> = ({ onBack, addPoints, onSave }
     }, 10000);
 
     try {
-      const ai = createVeoInstance();
       const charDetails = selectedChars.map(id => CHARACTERS.find(c => c.id === id)?.name).join(" and ");
-      const stageName = STAGES.find(s => s.id === selectedStage)?.name;
+      const stageName = STAGES.find(s => s.id === selectedStage)?.name || 'Magic Forest';
       
-      const fullPrompt = `A high-quality, adorable 3D puppet theater animation for kids. Scene: ${stageName}. Main characters: ${charDetails}. Action: ${script}. Bright, vibrant colors, soft lighting, cheerful atmosphere, 4k resolution style.`;
-      
-      let operation = await ai.models.generateVideos({
-        model: 'veo-3.1-generate-preview', // High-quality model
-        prompt: fullPrompt,
-        config: {
-          numberOfVideos: 1,
-          resolution: '720p',
-          aspectRatio: '16:9'
-        }
+      const { jobId } = await startCinemaVideo({
+        charDetails,
+        stageName,
+        script,
       });
 
       let retries = 0;
-      while (!operation.done && retries < 100) {
+      let status = await getCinemaVideoStatus(jobId);
+      while (!status.done && retries < 100) {
         await new Promise(resolve => setTimeout(resolve, 8000));
-        operation = await ai.operations.getVideosOperation({ operation: operation });
+        status = await getCinemaVideoStatus(jobId);
         retries++;
       }
 
-      if (operation.error && (operation.error.message as string)?.includes("Requested entity was not found")) {
-        setHasKey(false);
-        setStep(0);
-        throw new Error("API Key session expired.");
-      }
-
-      const downloadLink = operation.response?.generatedVideos?.[0]?.video?.uri;
-      if (downloadLink) {
-        const apiKey = import.meta.env.VITE_GEMINI_API_KEY;
-        const response = await fetch(`${downloadLink}&key=${apiKey}`);
+      if (status.done && status.videoUrl) {
+        const response = await fetch(status.videoUrl);
+        if (!response.ok) {
+          throw new Error('Failed to load generated movie.');
+        }
         const blob = await response.blob();
         const url = URL.createObjectURL(blob);
         setVideoUrl(url);
@@ -140,7 +109,7 @@ const CinemaIsland: React.FC<CinemaIslandProps> = ({ onBack, addPoints, onSave }
       }
     } catch (err: any) {
       console.error(err);
-      alert(err.message || "The puppets are a bit shy! Let's check our ticket (API Key) and try again.");
+      alert(err.message || "The puppets are a bit shy! Let's try again.");
     } finally {
       clearInterval(msgInterval);
       setLoading(false);
@@ -194,24 +163,6 @@ const CinemaIsland: React.FC<CinemaIslandProps> = ({ onBack, addPoints, onSave }
           </div>
         ) : (
           <div className="flex-1 flex flex-col">
-            {step === 0 && (
-              <div className="flex-1 flex flex-col items-center justify-center text-center py-10 animate-in fade-in">
-                <div className="text-8xl mb-6">🎟️</div>
-                <h2 className="text-4xl font-black text-indigo-600 mb-4 uppercase">Get Your Movie Ticket!</h2>
-                <p className="text-gray-500 font-bold mb-10 max-w-md">
-                  To make high-quality AI movies, you need to sign in with your own magic ticket (API Key).
-                  <br/><span className="text-xs opacity-60">(Dibutuhkan API Key untuk membuat video AI)</span>
-                </p>
-                <button 
-                  onClick={handleSelectKey}
-                  className="bg-indigo-600 hover:bg-indigo-700 text-white px-12 py-5 rounded-[30px] font-black text-2xl shadow-xl transition-all active:scale-95 flex items-center gap-4"
-                >
-                  <span>🎟️</span> SELECT TICKET
-                </button>
-                <a href="https://ai.google.dev/gemini-api/docs/billing" target="_blank" className="mt-6 text-sm text-indigo-400 underline font-bold">About magic tickets (Billing info)</a>
-              </div>
-            )}
-
             {step > 0 && (
               <>
                 <div className="flex justify-center gap-4 mb-10">
