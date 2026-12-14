@@ -28,6 +28,11 @@ import { ListeningIsland } from './components/ListeningIsland';
 import DailyActivitiesIsland from './components/DailyActivitiesIsland';
 import PresentContinuousIsland from './components/PresentContinuousIsland';
 import VerbAdventureIsland from './components/VerbAdventureIsland';
+import PastStoryIsland from './components/PastStoryIsland';
+import PrepositionParkIsland from './components/PrepositionParkIsland';
+import TellingTimeIsland from './components/TellingTimeIsland';
+import ComparisonKingdomIsland from './components/ComparisonKingdomIsland';
+import CanHeroIsland from './components/CanHeroIsland';
 import Confetti from './components/Confetti';
 
 const LEVEL_THRESHOLDS = [0, 500, 1200, 2500, 5000, 10000];
@@ -56,6 +61,11 @@ const INITIAL_BADGES: Badge[] = [
   { id: 'daily_routine_star', name: 'Daily Routine Star', icon: '☀️', description: 'Completed Simple Present Daily Activities lesson & exercises!', unlocked: false },
   { id: 'present_continuous_pro', name: 'Action Now Pro', icon: '⚡', description: 'Mastered Present Continuous Tense lesson & exercises!', unlocked: false },
   { id: 'verb_explorer', name: 'Verb Explorer', icon: '🕰️', description: 'Discovered the secret of V1 & V2 Past Tense!', unlocked: false },
+  { id: 'past_storyteller', name: 'Past Storyteller', icon: '📖', description: 'Mastered positive, negative & question Simple Past Tense!', unlocked: false },
+  { id: 'preposition_pro', name: 'Preposition Pro', icon: '📦', description: 'Mastered spatial prepositions (in, on, under, next to, behind, between)!', unlocked: false },
+  { id: 'time_keeper', name: 'Time Keeper', icon: '⏰', description: "Mastered reading & setting analog clocks in English (o'clock, half, quarter)!", unlocked: false },
+  { id: 'comparison_king', name: 'Comparison Monarch', icon: '⚖️', description: 'Mastered comparative (-er/more) & superlative (-est/most)!', unlocked: false },
+  { id: 'can_hero', name: 'Can & Can\'t Hero', icon: '🦸', description: "Mastered expressing abilities & polite permissions with can/can't!", unlocked: false },
 ];
 
 const LEADERBOARD_NAMES = ["Budi 🚀", "Siti 🌈", "Andi 🐾", "Maya 🦄", "Eko 🦊", "Lina 🐘"];
@@ -86,7 +96,17 @@ const App: React.FC = () => {
 
   const [badges, setBadges] = useState<Badge[]>(() => {
     const saved = localStorage.getItem('userBadges');
-    return saved ? JSON.parse(saved) : INITIAL_BADGES;
+    if (!saved) return INITIAL_BADGES;
+    try {
+      const parsed: Badge[] = JSON.parse(saved);
+      const unlockedMap = new Map(parsed.map(b => [b.id, b.unlocked]));
+      return INITIAL_BADGES.map(b => ({
+        ...b,
+        unlocked: unlockedMap.get(b.id) ?? b.unlocked
+      }));
+    } catch {
+      return INITIAL_BADGES;
+    }
   });
 
   const [journal, setJournal] = useState<JournalEntry[]>(() => {
@@ -123,7 +143,12 @@ const App: React.FC = () => {
       [GameType.TRANSLATOR]: 0,
       [GameType.DAILY_ACTIVITIES]: 0,
       [GameType.PRESENT_CONTINUOUS]: 0,
-      [GameType.VERB_ADVENTURE]: 0
+      [GameType.VERB_ADVENTURE]: 0,
+      [GameType.PAST_STORY]: 0,
+      [GameType.PREPOSITION_PARK]: 0,
+      [GameType.TELLING_TIME]: 0,
+      [GameType.COMPARISON_KINGDOM]: 0,
+      [GameType.CAN_HERO]: 0
     };
     const saved = localStorage.getItem('islandMastery');
     if (saved) {
@@ -497,12 +522,72 @@ const App: React.FC = () => {
             onMasteryUpdate={(pct) => setExactMastery(GameType.VERB_ADVENTURE, pct)}
           />
         );
+      case GameType.PAST_STORY:
+        return (
+          <PastStoryIsland
+            onBack={back}
+            addPoints={addPoints}
+            onWordLearned={addLearnedWord}
+            onSave={(entry) => addToJournal(entry)}
+            onUnlockBadge={unlockBadge}
+            onMasteryUpdate={(pct) => setExactMastery(GameType.PAST_STORY, pct)}
+          />
+        );
+      case GameType.PREPOSITION_PARK:
+        return (
+          <PrepositionParkIsland
+            onBack={back}
+            addPoints={addPoints}
+            onWordLearned={addLearnedWord}
+            onSave={(entry) => addToJournal(entry)}
+            onUnlockBadge={unlockBadge}
+            onMasteryUpdate={(pct) => setExactMastery(GameType.PREPOSITION_PARK, pct)}
+          />
+        );
+      case GameType.TELLING_TIME:
+        return (
+          <TellingTimeIsland
+            onBack={back}
+            addPoints={addPoints}
+            onWordLearned={addLearnedWord}
+            onSave={(entry) => addToJournal(entry)}
+            onUnlockBadge={unlockBadge}
+            onMasteryUpdate={(pct) => setExactMastery(GameType.TELLING_TIME, pct)}
+          />
+        );
+      case GameType.COMPARISON_KINGDOM:
+        return (
+          <ComparisonKingdomIsland
+            onBack={back}
+            addPoints={addPoints}
+            onWordLearned={addLearnedWord}
+            onSave={(entry) => addToJournal(entry)}
+            onUnlockBadge={unlockBadge}
+            onMasteryUpdate={(pct) => setExactMastery(GameType.COMPARISON_KINGDOM, pct)}
+          />
+        );
+      case GameType.CAN_HERO:
+        return (
+          <CanHeroIsland
+            onBack={back}
+            addPoints={addPoints}
+            onWordLearned={addLearnedWord}
+            onSave={(entry) => addToJournal(entry)}
+            onUnlockBadge={unlockBadge}
+            onMasteryUpdate={(pct) => setExactMastery(GameType.CAN_HERO, pct)}
+          />
+        );
       default:
         return (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 p-6 max-w-7xl mx-auto mt-10 pb-12 relative z-10">
             <IslandCard title="Daily Activities" subtitle="Simple Present Tense" icon="☀️" color="bg-sky-600" description="Materi A–J: Kosakata harian, aturan -s/-es, don't/doesn't, do/does & latihan!" onClick={() => setActiveIsland(GameType.DAILY_ACTIVITIES)} mastery={getMasteryLevel(mastery[GameType.DAILY_ACTIVITIES])} />
             <IslandCard title="Happening Now" subtitle="Present Continuous Tense" icon="⚡" color="bg-emerald-600" description="Materi A–J: To Be (am/is/are), Verb-ing, perbandingan & 32 soal latihan!" onClick={() => setActiveIsland(GameType.PRESENT_CONTINUOUS)} mastery={getMasteryLevel(mastery[GameType.PRESENT_CONTINUOUS])} />
             <IslandCard title="Verb Adventure" subtitle="Past Tense: Discover V1 & V2" icon="🕰️" color="bg-amber-600" description="Materi A–J + Bonus: Beda V1 & V2, Regular/Irregular Verbs & latihan seru!" onClick={() => setActiveIsland(GameType.VERB_ADVENTURE)} mastery={getMasteryLevel(mastery[GameType.VERB_ADVENTURE])} />
+            <IslandCard title="Past Story" subtitle="Simple Past: V2, Didn't & Did" icon="📖" color="bg-indigo-600" description="Lab kalimat masa lalu (+/-/tanya), kuis cerita & bikin Weekend Story!" onClick={() => setActiveIsland(GameType.PAST_STORY)} mastery={getMasteryLevel(mastery[GameType.PAST_STORY])} />
+            <IslandCard title="Preposition Park" subtitle="In, On, Under & Where Is It?" icon="📦" color="bg-cyan-600" description="Kamar interaktif! Klik & pindahkan Kucing Mimi untuk belajar posisi benda." onClick={() => setActiveIsland(GameType.PREPOSITION_PARK)} mastery={getMasteryLevel(mastery[GameType.PREPOSITION_PARK])} />
+            <IslandCard title="Time & Clock" subtitle="Telling Time in English" icon="⏰" color="bg-blue-600" description="Jam analog interaktif! Belajar o'clock, half past, quarter past & quarter to." onClick={() => setActiveIsland(GameType.TELLING_TIME)} mastery={getMasteryLevel(mastery[GameType.TELLING_TIME])} />
+            <IslandCard title="Comparison Kingdom" subtitle="Comparative & Superlative" icon="⚖️" color="bg-amber-500" description="Arena bandingkan hewan! Kuasai -er/-est & more/most bersama jerapah & citah." onClick={() => setActiveIsland(GameType.COMPARISON_KINGDOM)} mastery={getMasteryLevel(mastery[GameType.COMPARISON_KINGDOM])} />
+            <IslandCard title="Can & Can't Hero" subtitle="Ability & Polite Permission" icon="🦸" color="bg-emerald-600" description="Switchboard kekuatan karakter, latihan izin di kelas (Can I...?) & kartu pahlawan!" onClick={() => setActiveIsland(GameType.CAN_HERO)} mastery={getMasteryLevel(mastery[GameType.CAN_HERO])} />
             <IslandCard title="Magic Quill" subtitle="Penerjemah Cerita Ajaib" icon="🪄" color="bg-indigo-600" description="Write Indonesian stories & translate them live to English!" onClick={() => setActiveIsland(GameType.TRANSLATOR)} mastery={getMasteryLevel(mastery[GameType.TRANSLATOR])} />
             <IslandCard title="Listening Lagoon" subtitle="Dengar & Tebak Lagu" icon="🎧" color="bg-violet-600" description="Dengarkan lagu anak-anak dan tebak kata lirik dalam tanda kurung (had/has)!" onClick={() => setActiveIsland(GameType.LISTENING)} mastery={getMasteryLevel(mastery[GameType.LISTENING])} />
             <IslandCard title="Hello Hero" subtitle="Pahlawan Sapaan" icon="🦸‍♂️" color="bg-blue-600" description="Learn to introduce yourself to the world!" onClick={() => setActiveIsland(GameType.GREETING)} mastery={getMasteryLevel(mastery[GameType.GREETING])} />

@@ -74,8 +74,8 @@
     navigator.serviceWorker.addEventListener('controllerchange', () => {
       if (refreshing) return;
       try {
-        if (sessionStorage.getItem('sw_reloaded_v3')) return;
-        sessionStorage.setItem('sw_reloaded_v3', '1');
+        if (sessionStorage.getItem('sw_reloaded_v4')) return;
+        sessionStorage.setItem('sw_reloaded_v4', '1');
       } catch {}
       refreshing = true;
       window.location.reload();

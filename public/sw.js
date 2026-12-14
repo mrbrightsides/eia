@@ -1,4 +1,4 @@
-const CACHE_NAME = 'english-island-v3';
+const CACHE_NAME = 'english-island-v4';
 const STATIC_ASSETS = ['/manifest.json'];
 
 self.addEventListener('install', (event) => {
@@ -25,7 +25,12 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin || url.pathname.startsWith('/api/')) {
+  if (
+    url.origin !== self.location.origin ||
+    url.pathname.startsWith('/api/') ||
+    url.pathname.startsWith('/@') ||
+    url.pathname.startsWith('/node_modules/')
+  ) {
     return;
   }
 
@@ -53,7 +58,14 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Cache-first only for valid 200 responses of non-HTML static assets
+  // Only cache-first immutable hashed production bundles (/assets/) and manifest
+  const isImmutableAsset =
+    url.pathname.startsWith('/assets/') || url.pathname === '/manifest.json';
+
+  if (!isImmutableAsset) {
+    return;
+  }
+
   event.respondWith(
     caches.match(request).then((cached) => {
       if (cached) return cached;
