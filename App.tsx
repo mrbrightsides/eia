@@ -33,6 +33,7 @@ import PrepositionParkIsland from './components/PrepositionParkIsland';
 import TellingTimeIsland from './components/TellingTimeIsland';
 import ComparisonKingdomIsland from './components/ComparisonKingdomIsland';
 import CanHeroIsland from './components/CanHeroIsland';
+import ExamIsland from './components/ExamIsland';
 import Confetti from './components/Confetti';
 
 const LEVEL_THRESHOLDS = [0, 500, 1200, 2500, 5000, 10000];
@@ -66,6 +67,7 @@ const INITIAL_BADGES: Badge[] = [
   { id: 'time_keeper', name: 'Time Keeper', icon: '⏰', description: "Mastered reading & setting analog clocks in English (o'clock, half, quarter)!", unlocked: false },
   { id: 'comparison_king', name: 'Comparison Monarch', icon: '⚖️', description: 'Mastered comparative (-er/more) & superlative (-est/most)!', unlocked: false },
   { id: 'can_hero', name: 'Can & Can\'t Hero', icon: '🦸', description: "Mastered expressing abilities & polite permissions with can/can't!", unlocked: false },
+  { id: 'exam_champion', name: 'Exam Champion', icon: '🏆', description: 'Scored 70 or higher on the Grand Exam across all islands!', unlocked: false },
 ];
 
 const LEADERBOARD_NAMES = ["Budi 🚀", "Siti 🌈", "Andi 🐾", "Maya 🦄", "Eko 🦊", "Lina 🐘"];
@@ -148,7 +150,8 @@ const App: React.FC = () => {
       [GameType.PREPOSITION_PARK]: 0,
       [GameType.TELLING_TIME]: 0,
       [GameType.COMPARISON_KINGDOM]: 0,
-      [GameType.CAN_HERO]: 0
+      [GameType.CAN_HERO]: 0,
+      [GameType.GRAND_EXAM]: 0
     };
     const saved = localStorage.getItem('islandMastery');
     if (saved) {
@@ -577,9 +580,21 @@ const App: React.FC = () => {
             onMasteryUpdate={(pct) => setExactMastery(GameType.CAN_HERO, pct)}
           />
         );
+      case GameType.GRAND_EXAM:
+        return (
+          <ExamIsland
+            onBack={back}
+            addPoints={addPoints}
+            onSave={(entry) => addToJournal(entry)}
+            onUnlockBadge={unlockBadge}
+            onMasteryUpdate={(pct) => setExactMastery(GameType.GRAND_EXAM, pct)}
+            studentName={profile?.name || ''}
+          />
+        );
       default:
         return (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 p-6 max-w-7xl mx-auto mt-10 pb-12 relative z-10">
+            <IslandCard title="Grand Exam" subtitle="Ujian Gabungan 12 Materi" icon="📝" color="bg-slate-800" description="Soal campuran dari semua menu! Pilih Lengkap (24), Cepat (12), atau pilih materi sendiri + Rapor Nilai." onClick={() => setActiveIsland(GameType.GRAND_EXAM)} mastery={getMasteryLevel(mastery[GameType.GRAND_EXAM])} />
             <IslandCard title="Daily Activities" subtitle="Simple Present Tense" icon="☀️" color="bg-sky-600" description="Materi A–J: Kosakata harian, aturan -s/-es, don't/doesn't, do/does & latihan!" onClick={() => setActiveIsland(GameType.DAILY_ACTIVITIES)} mastery={getMasteryLevel(mastery[GameType.DAILY_ACTIVITIES])} />
             <IslandCard title="Happening Now" subtitle="Present Continuous Tense" icon="⚡" color="bg-emerald-600" description="Materi A–J: To Be (am/is/are), Verb-ing, perbandingan & 32 soal latihan!" onClick={() => setActiveIsland(GameType.PRESENT_CONTINUOUS)} mastery={getMasteryLevel(mastery[GameType.PRESENT_CONTINUOUS])} />
             <IslandCard title="Verb Adventure" subtitle="Past Tense: Discover V1 & V2" icon="🕰️" color="bg-amber-600" description="Materi A–J + Bonus: Beda V1 & V2, Regular/Irregular Verbs & latihan seru!" onClick={() => setActiveIsland(GameType.VERB_ADVENTURE)} mastery={getMasteryLevel(mastery[GameType.VERB_ADVENTURE])} />
